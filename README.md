@@ -22,7 +22,7 @@ Background and walkthrough (German blog post):
 
 ## Requirements
 
-- PHP `^8.3`, Contao `^5.7`
+- PHP `^8.3`, Contao `^5.7` or `^6.0`
 - `spatie/schema-org` (`^3.10 || ^4.0`), shipped with the Contao core
 
 ## Installation
@@ -126,7 +126,7 @@ name, page URL and violations; at most once a day per page and set of violations
   `x-default` anchor URL with a fragment), set `anchorUrl` per language to that language's anchor URL,
   and leave it empty on the anchor page itself.
 - **Your own organisation (site publisher):** if the record describes the publisher of the site and
-  `trassd/contao-schema-essentials` is installed, set `entityId` to its publisher id
+  the website building block is enabled (see "Site-wide schema.org markup"), set `entityId` to its publisher id
   (`<root page base URL>#organization`, or `#person` for a person publisher). The same entity then has
   one `@id` site-wide.
 - The bundle ignores stored values that are not absolute http(s) URLs (e.g. written by import or SQL
@@ -239,6 +239,51 @@ them per project.
 
 Semantic markup (`article`/`section`/`dl`/`ol`/`time`, a clean heading hierarchy, `aside
 role="note"` for the notice box), theme-consistent contrasts and a responsive layout.
+
+## Site-wide schema.org markup
+
+Besides Grounding Pages, the bundle fills gaps in Contao's schema.org output. These three building
+blocks work without any Grounding Page record and are enabled by default:
+
+- **Website:** adds a `WebSite` and an `Organization` (or `Person`) node to the JSON-LD graph of the
+  start page. Open the root page and tick "Output structured data for the website" in the
+  "Structured data" legend, then enter site name, publisher type and name, logo and profile URLs
+  (`sameAs`). Nothing is output until the checkbox is set. The logo must be in a public folder. A CDN
+  or static files URL and an installation in a sub directory are not supported. The `@id` values are
+  built from scheme and domain, so language start points of one domain share one `WebSite` and one
+  publisher.
+- **Breadcrumbs:** requires the "Breadcrumb" front end module. On reader pages of news, events and FAQ
+  the title of the item becomes the last item, and all URLs are absolute. Set "Require an item" on
+  pure reader pages. Each resolver is only active if its bundle is installed.
+- **News authors:** in the back end user profile, set an author page (administrators only), a job
+  title and profile URLs. News by this user reference a `Person` that links to the author page, and
+  the author page outputs a `ProfilePage`. The e-mail address never reaches the markup. The template
+  `news_full_author` shows a byline linking to the author page; the variable `authorProfile` is
+  available for your own templates.
+
+Switch a building block off in `config/config.yaml`. A disabled block registers no listeners and
+shows no back end fields. The database columns stay, so no data is lost:
+
+```yaml
+trassd_grounding_pages:
+    website:    { enabled: true }
+    breadcrumb: { enabled: true }
+    author:     { enabled: true }
+```
+
+Only mark up what is visible: name, logo, job title and profile links must also appear on the page.
+
+`SchemaIdFactory::publisher($root)` returns the `@id` of the publisher of a root page. The node only
+exists if "Output structured data for the website" is set on that root page. Outside of a request
+(CLI, cron, messenger) a root page without a domain throws a `LogicException`.
+
+### Migrating from `trassd/contao-schema-essentials`
+
+This bundle replaces `trassd/contao-schema-essentials`; Composer removes it on update. The database
+columns are unchanged, so entered data is kept. Rename the configuration key
+`trassd_schema_essentials` to `trassd_grounding_pages` in `config/config.yaml`, otherwise the
+container build fails with an unknown extension. The class `SchemaIdFactory` moved to
+`Trassd\Contao\GroundingPages\SchemaEssentials\Schema\SchemaIdFactory`.
 
 ## Development
 

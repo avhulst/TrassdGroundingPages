@@ -20,7 +20,7 @@ Hintergründe und Praxis im Blogbeitrag:
 
 ## Anforderungen
 
-- PHP `^8.3`, Contao `^5.7`
+- PHP `^8.3`, Contao `^5.7` oder `^6.0`
 - `spatie/schema-org` (`^3.10 || ^4.0`), im Contao-Core enthalten
 
 ## Installation
@@ -129,7 +129,7 @@ menschliche Leser aus.
   setzen (am besten die `x-default`-Anker-URL mit Fragment), `anchorUrl` je Sprache mit der Anker-URL
   der eigenen Sprache füllen und auf der Ankerseite selbst leer lassen.
 - **Eigene Organisation (Herausgeber der Website):** beschreibt der Datensatz den Herausgeber und ist
-  `trassd/contao-schema-essentials` installiert, `entityId` auf dessen Publisher-ID setzen
+  der Website-Baustein aktiv (siehe „Seitenweites schema.org-Markup“), `entityId` auf dessen Publisher-ID setzen
   (`<Basis-URL der Startseite>#organization`, bei einer Person `#person`). Dieselbe Entität hat dann
   website-weit eine `@id`.
 - Gespeicherte Werte, die keine absoluten http(s)-URLs sind (z. B. per Import oder SQL an der
@@ -246,6 +246,54 @@ tragen das Präfix `grounding-page`; du überschreibst sie im Theme. Die Twig-Te
 
 Semantisches Markup (`article`/`section`/`dl`/`ol`/`time`, saubere Überschriften-Hierarchie,
 `aside role="note"` für den Hinweis-Kasten), themekonforme Kontraste und ein responsives Layout.
+
+## Seitenweites schema.org-Markup
+
+Neben den Grounding Pages schließt das Bundle Lücken in Contaos schema.org-Ausgabe. Die drei Bausteine
+funktionieren ohne Grounding-Page-Datensatz und sind standardmäßig aktiv:
+
+- **Website:** ergänzt im JSON-LD der Startseite einen `WebSite`- und einen `Organization`-Knoten
+  (oder `Person`). An der Root-Seite in der Legende „Strukturierte Daten“ den Haken „Strukturierte
+  Daten für die Website ausgeben“ setzen und Seitenname, Herausgebertyp und -name, Logo und
+  Profil-URLs (`sameAs`) eintragen. Ohne Haken erfolgt keine Ausgabe. Das Logo muss in einem
+  öffentlichen Ordner liegen. CDN- oder Static-URL und Installation in einem Unterverzeichnis werden
+  nicht unterstützt. Die `@id`-Werte entstehen aus Schema und Domain, Sprach-Startpunkte derselben
+  Domain teilen sich also einen `WebSite`- und einen Herausgeber-Knoten.
+- **Breadcrumbs:** Voraussetzung ist das Frontend-Modul „Navigationspfad“. Auf Leserseiten von News,
+  Events und FAQ ist der Titel des Beitrags die letzte Stufe, alle URLs sind absolut. Reine
+  Leserseiten sollten „Element erforderlich“ gesetzt haben. Jeder Resolver ist nur aktiv, wenn sein
+  Bundle installiert ist.
+- **News-Autoren:** Im Benutzerprofil Autorenseite (nur Administratoren), Berufsbezeichnung und
+  Profil-URLs pflegen. News dieses Benutzers verweisen auf eine `Person` mit Link zur Autorenseite,
+  die Autorenseite gibt eine `ProfilePage` aus. Die E-Mail-Adresse gelangt nie ins Markup. Das Template
+  `news_full_author` zeigt eine Byline mit Link zur Autorenseite; die Variable `authorProfile` steht
+  für eigene Templates bereit.
+
+Einen Baustein schaltet man in `config/config.yaml` ab. Ein abgeschalteter Baustein registriert keine
+Listener und zeigt keine Backend-Felder. Die Datenbankspalten bleiben erhalten, es gehen keine Daten
+verloren:
+
+```yaml
+trassd_grounding_pages:
+    website:    { enabled: true }
+    breadcrumb: { enabled: true }
+    author:     { enabled: true }
+```
+
+Nur auszeichnen, was sichtbar ist: Name, Logo, Berufsbezeichnung und Profil-Links müssen auch auf der
+Seite stehen.
+
+`SchemaIdFactory::publisher($root)` liefert die `@id` des Herausgebers einer Root-Seite. Der Knoten
+existiert nur, wenn an dieser Root-Seite „Strukturierte Daten für die Website ausgeben“ gesetzt ist.
+Außerhalb eines Requests (CLI, Cron, Messenger) wirft eine Root-Seite ohne Domain eine `LogicException`.
+
+### Umstieg von `trassd/contao-schema-essentials`
+
+Dieses Bundle ersetzt `trassd/contao-schema-essentials`; Composer entfernt es beim Update. Die
+Datenbankspalten sind unverändert, eingegebene Daten bleiben erhalten. Den Konfigurationsschlüssel
+`trassd_schema_essentials` in `config/config.yaml` in `trassd_grounding_pages` umbenennen, sonst bricht
+der Container-Build mit „unknown extension“ ab. Die Klasse `SchemaIdFactory` liegt jetzt unter
+`Trassd\Contao\GroundingPages\SchemaEssentials\Schema\SchemaIdFactory`.
 
 ## Entwicklung
 
