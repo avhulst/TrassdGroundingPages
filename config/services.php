@@ -13,6 +13,7 @@ return static function (ContainerConfigurator $container): void {
     $services->load('Trassd\\Contao\\GroundingPages\\', '../src/')
         ->exclude([
             '../src/{ContaoManager,Enum,Model,Dto}',
+            '../src/SchemaEssentials/Website/PublisherType.php',
             '../src/Reference/{EntityIdentity.php,ConformanceResult.php,SameAsViolation.php}',
         ]);
 };

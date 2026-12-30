@@ -1,0 +1,12 @@
+{% extends '@Contao/news_full.html.twig' %}
+
+{# Byline mit Link auf die Autorenseite. Ohne Autorenseite bleibt die Ausgabe des Originals. #}
+{% block info %}
+    {% if authorProfile|default %}
+        <p class="info"><time datetime="{{ datetime }}">{{ date }}</time>
+            {{ 'MSC.by'|trans({}, 'contao_default') }}
+            <a href="{{ authorProfile.url }}" rel="author">{{ authorProfile.name }}</a></p>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
