@@ -21,8 +21,6 @@ parameters:
         - Contao\Template
 
     ignoreErrors:
-        - identifier: missingType.iterableValue
-
         # Contao-Legacy-Muster in Tests: $GLOBALS-DCA-Arrays sind `mixed`, Legacy-Model-
         # Zugriffe und bewusst überspezifische Assertions. src/ bleibt unberührt streng (Level 6).
         - { identifier: method.alreadyNarrowedType, path: tests/* }
